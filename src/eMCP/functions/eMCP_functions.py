@@ -820,7 +820,7 @@ def import_eMERLIN_fitsIDI(eMCP):
     logger.info(f'Transformed: {msfile0} into {msfile1}')
     if is_mixed_mode:  # No hanning and no channel average
         logger.info('Mixed mode data detected')
-        msfile1_sp = msfile_name + '_transformed_sp' + ext_ms[do_ms2mms]
+        msfile1_sp = get_msfile_sp(eMCP)
         logger.info('Running mstransform on spectral line data')
         emutils.rmdir(msfile1_sp)
         if import_eM['fix_repeated_sources']:
