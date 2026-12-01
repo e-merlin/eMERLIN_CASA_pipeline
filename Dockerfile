@@ -44,6 +44,8 @@ RUN mkdir -p /usr/share/casacore/data && \
     wget -qO - https://www.astron.nl/iers/WSRT_Measures.ztar | \
       tar -C /usr/share/casacore/data -xzf -
 
+# WSClean and aoflagger default to -march=native (PORTABLE=OFF), which ties the
+# binaries to the CPU of the build machine and crashes with SIGILL elsewhere.
 RUN mkdir -p /src && \
     cd /src && \
     git clone --depth 1 --branch "${CASACORE_TAG}" \
@@ -58,7 +60,7 @@ RUN mkdir -p /src && \
     \
     git clone --depth 1 --branch "${WSCLEAN_TAG}" --recurse-submodules --shallow-submodules \
       https://gitlab.com/aroffringa/wsclean.git && \
-    cmake -S wsclean -B wsclean/build && \
+    cmake -S wsclean -B wsclean/build -DPORTABLE=ON && \
     cmake --build wsclean/build --parallel "$(nproc)" && \
     cmake --install wsclean/build && \
     rm -rf wsclean && \
@@ -66,7 +68,7 @@ RUN mkdir -p /src && \
     \
     git clone --depth 1 --branch "${AOFLAGGER_TAG}" --recurse-submodules --shallow-submodules \
       https://gitlab.com/aroffringa/aoflagger.git && \
-    cmake -S aoflagger -B aoflagger/build -DENABLE_GUI=OFF && \
+    cmake -S aoflagger -B aoflagger/build -DENABLE_GUI=OFF -DPORTABLE=ON && \
     cmake --build aoflagger/build --parallel "$(nproc)" && \
     cmake --install aoflagger/build && \
     cd / && \
