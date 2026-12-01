@@ -848,12 +848,15 @@ def import_eMERLIN_fitsIDI(eMCP):
             logger.critical(f'Problem generating {msfile1_sp}. Stopping pipeline')
             exit_pipeline(eMCP)
         run_listobs(msfile1_sp)
-    if os.path.isdir(msfile1):
-        emutils.rmdir(msfile0)
-    else:
+    if not os.path.isdir(msfile1):
         logger.critical(f'Problem generating {msfile1}. Stopping pipeline')
         exit_pipeline(eMCP)
     logger.info('Finished mstransform')
+    # Before deleting msfile0, so a failure leaves the imported data in place
+    recalculate_uvw(eMCP, msfile1)
+    if is_mixed_mode:
+        recalculate_uvw(eMCP, msfile1_sp)
+    emutils.rmdir(msfile0)
     msg += f'. Hanning={do_hanning}, createmms={do_ms2mms}'
     if timeaverage:
         msg += f', timebin={timebin}'
@@ -869,6 +872,29 @@ def import_eMERLIN_fitsIDI(eMCP):
     eMCP = add_step_time('run_importfits', eMCP, msg, t0, doweblog=True)
     flag_statistics(eMCP, step='run_importfits')
     return eMCP
+
+
+def recalculate_uvw(eMCP, msfile):
+    """Recompute UVW in place from antenna positions, times and field
+    directions, discarding the UVW stored in the FITS-IDI file.
+
+    The UVW in e-MERLIN FITS-IDI files can be wrong by a rotation about the
+    celestial pole whose size varies between observations (2.6 deg in a 2017
+    test dataset; changes of up to twice the baseline length were reported
+    in issue #114), which displaces imaged sources around the phase centre.
+    The CASA5 pipeline recomputed them with this same call; removing it
+    caused issue #114.
+
+    fixvis is deprecated in favour of phaseshift, but phaseshift only
+    rotates the existing UVW and cannot recompute them from the geometry.
+    """
+    logger.info(f'Recalculating UVW from antenna geometry for {msfile}')
+    try:
+        fixvis(vis=msfile, outputvis='', reuse=False)
+    except Exception as e:
+        logger.critical(f'UVW recalculation failed for {msfile}: {e}')
+        exit_pipeline(eMCP)
+    find_casa_problems()
 
 
 def fix_repeated_sources(msfile0, msfile1, datacolumn, antenna, spw_separation,
