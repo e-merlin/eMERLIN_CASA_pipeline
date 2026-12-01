@@ -735,7 +735,9 @@ def import_eMERLIN_fitsIDI(eMCP):
     emutils.rmdir(eMCP['inputs']['inbase'] + '.mms')
     emutils.rmdir(eMCP['inputs']['inbase'] + '.mms.flagversions')
     emutils.rmdir(eMCP['inputs']['inbase'] + '_sp.ms')
+    emutils.rmdir(eMCP['inputs']['inbase'] + '_sp.ms.flagversions')
     emutils.rmdir(eMCP['inputs']['inbase'] + '_sp.mms')
+    emutils.rmdir(eMCP['inputs']['inbase'] + '_sp.mms.flagversions')
 
     logger.info('Running importfitsIDI')
     t0 = datetime.datetime.now(datetime.timezone.utc)
@@ -841,6 +843,11 @@ def import_eMERLIN_fitsIDI(eMCP):
                         createmms=do_ms2mms)
             find_casa_problems()
         logger.info(f'Transformed: {msfile0} into {msfile1_sp}')
+        if not os.path.isdir(msfile1_sp):
+            # Stop before msfile0 is deleted so the narrow data are not lost
+            logger.critical(f'Problem generating {msfile1_sp}. Stopping pipeline')
+            exit_pipeline(eMCP)
+        run_listobs(msfile1_sp)
     if os.path.isdir(msfile1):
         emutils.rmdir(msfile0)
     else:
