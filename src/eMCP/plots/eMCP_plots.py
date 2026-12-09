@@ -1090,6 +1090,8 @@ def plot_caltable(caltable, filename, gaintype='G', calmode=''):
     logger.debug(f'Plotting {caltable}')
     data = emutils.read_caltable_data(caltable)
     antenna_names = em.get_antennas(caltable)
+    actual_names = emutils.read_keyword(caltable, "NAME", subtable="ANTENNA").tolist()
+    antenna_ids = {name: i for i, name in enumerate(actual_names)}
     num_antennas = len(antenna_names)
     points_in_table = len(data.get('TIME', []))
     if num_antennas == 0 or points_in_table == 0:
@@ -1111,7 +1113,7 @@ def plot_caltable(caltable, filename, gaintype='G', calmode=''):
     for i, ax in enumerate(axes):
         if gaintype == 'G':
             ax = plot_gaintable(data,
-                                antenna=[i, antenna_names[i]],
+                                antenna=[antenna_ids[antenna_names[i]], antenna_names[i]],
                                 ax=ax,
                                 calmode=calmode,
                                 field_id=None,
@@ -1120,7 +1122,7 @@ def plot_caltable(caltable, filename, gaintype='G', calmode=''):
                 mdates.DateFormatter('%Y/%m/%d %H:%M'))
         elif gaintype == 'K':
             plot_delaytable(data,
-                            antenna=[i, antenna_names[i]],
+                            antenna=[antenna_ids[antenna_names[i]], antenna_names[i]],
                             ax=ax,
                             calmode=calmode,
                             field_id=None,
@@ -1130,7 +1132,7 @@ def plot_caltable(caltable, filename, gaintype='G', calmode=''):
         elif gaintype == 'B':
             plot_bptable(data,
                          caltable=caltable,
-                         antenna=[i, antenna_names[i]],
+                         antenna=[antenna_ids[antenna_names[i]], antenna_names[i]],
                          ax=ax,
                          calmode=calmode,
                          field_id=None)
