@@ -1,6 +1,8 @@
 #!/usr/local/python
+import functools
 import os
 import subprocess
+import tempfile
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
@@ -65,11 +67,21 @@ def simple_plot_name(plot_file, i):
 # --- shadems helper functions ---------------------------------------------------
 
 
+@functools.cache
+def _numba_cache():
+    """Private numba cache for shadems, shared by all calls in this run and
+    removed at exit. numba cannot write its cache next to a read-only
+    install such as an Apptainer image."""
+    return tempfile.TemporaryDirectory(prefix='eMCP_numba_')
+
+
 def _run_shadems(cmd):
     """Run a shadems command via subprocess, logging output."""
     import shlex
     env = os.environ.copy()
     env.setdefault('MPLBACKEND', 'Agg')
+    if 'NUMBA_CACHE_DIR' not in env:
+        env['NUMBA_CACHE_DIR'] = _numba_cache().name
     logger.info('shadems: %s', shlex.join(cmd))
     proc = subprocess.run(
         cmd, env=env,
